@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>여리고 미션</title>
+<meta name="claude:search" content="휴대폰 마이크와 카메라로 하는 수련회 미션 게임. 함성으로 성벽 무너뜨리기, 카메라로 사물 찾기, 표정 짓기 미션을 차례로 통과하면 암호가 나온다. 진행자가 미션 순서, 소리 크기, 사물, 표정, 암호를 바꿀 수 있다. 모래색 성벽과 청록 하늘 그림.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
+<style>
+:root{color-scheme:light;--sky:#12869c;--sky2:#7fd0cf;--sand:#efc27a;--brick:#d99a4e;--edge:#a8642b;--ink:#33180f;--red:#d92b3a;--paper:#fff6e2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:17px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+h1,h2,.big,button.go{font-family:"Black Han Sans","Apple SD Gothic Neo","Noto Sans KR",sans-serif;font-weight:400;margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+button{color:var(--ink);cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--paper);padding:8px 16px}
+button.go{background:var(--red);color:#fff;font-size:24px;min-height:60px;width:100%;box-shadow:0 5px 0 #8d1420}
+button.go:active{transform:translateY(4px);box-shadow:0 1px 0 #8d1420}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+[hidden]{display:none!important}
+.screen{height:100%;max-width:620px;margin:auto;display:flex;flex-direction:column}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden;background:linear-gradient(var(--sky),var(--sky2) 75%)}
+.panel{background:var(--ink);color:var(--paper);padding:18px max(16px,5vw) 20px;display:grid;gap:12px}
+.panel h2{font-size:clamp(25px,7.4vw,34px)}
+.panel p{margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene .b{transition:transform .7s cubic-bezier(.5,0,.9,.6),opacity .7s;transform-box:fill-box;transform-origin:center}
+.scene .b.gone{opacity:0;transform:translateY(190px) rotate(var(--r))}
+.tow{transition:transform .5s ease-in}
+.wall.shake{animation:sh .12s infinite}
+@keyframes sh{0%{transform:translate(-2px,0)}50%{transform:translate(2px,1px)}100%{transform:translate(-1px,-1px)}}
+.man{animation:hop 1.1s ease-in-out infinite alternate}
+@keyframes hop{to{transform:translateY(-5px)}}
+#home h1{position:absolute;z-index:1;left:0;right:0;top:6%;text-align:center;color:#fff;font-size:clamp(46px,14vw,76px)}
+#home .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+#home .row button{background:none;color:var(--paper);border:2px solid #8a5f49}
+</style>
+<main class="screen" id="home">
+  <div class="stage"><h1>여리고 미션</h1><svg class="scene" id="sceneHome" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 420" aria-hidden="true"></svg></div>
+  <div class="panel">
+    <h2 id="homeLine"></h2>
+    <p>소리와 카메라로 미션을 모두 통과하면 암호가 열려요.</p>
+    <button class="go" id="start">출발하기</button>
+    <div class="row"><small>영상과 소리는 이 휴대폰 밖으로 나가지 않아요.</small><button id="openEdit">진행자 설정</button></div>
+  </div>
+</main>
+
+<style>
+#play .top{display:flex;gap:10px;align-items:center;background:var(--ink);color:var(--paper);padding:10px 16px}
+#play .top button{background:none;color:var(--paper);padding:0 6px}
+#dots{display:flex;gap:5px;flex:1}
+#dots i{flex:1;height:14px;border-radius:3px;background:#6b4334}
+#dots i.done{background:var(--sand)}#dots i.now{background:var(--red)}
+video,#over{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mir{transform:scaleX(-1)}
+#meter{position:absolute;right:14px;top:16px;bottom:16px;width:34px;border-radius:10px;background:#33180fcc;overflow:hidden}
+#meter b{position:absolute;left:0;right:0;bottom:0;background:var(--sand)}
+#meter.hit b{background:var(--red)}
+#meter u{position:absolute;left:0;right:0;height:4px;background:#fff}
+#db{position:absolute;left:18px;top:12px;color:#fff;font-size:clamp(54px,18vw,92px)}
+#db small{font-size:.4em}
+#see{position:absolute;left:12px;right:12px;bottom:12px;background:#33180fdd;color:#fff;border-radius:12px;padding:8px 14px}
+#flip{position:absolute;right:12px;top:12px}
+#face{position:absolute;left:50%;top:46%;width:min(58%,40vh);transform:translate(-50%,-50%)}
+#face.mini{left:14px;top:12px;width:92px;transform:none}
+#bar{height:22px;border-radius:8px;background:#6b4334;overflow:hidden}
+#bar b{display:block;height:100%;width:0;background:var(--red)}
+#msg{background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 14px}
+#clear{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--red);color:#fff;font-size:clamp(60px,20vw,110px)}
+</style>
+<main class="screen" id="play" hidden>
+  <div class="top"><button id="quit" aria-label="처음으로">나가기</button><div id="dots"></div><span id="count"></span></div>
+  <div class="stage">
+    <svg class="scene" id="scenePlay" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 420" aria-hidden="true"></svg>
+    <video id="cam" playsinline muted autoplay hidden></video><canvas id="over" hidden></canvas>
+    <svg id="face" viewBox="0 0 200 200" aria-hidden="true" hidden></svg>
+    <div id="db" class="big" hidden></div><div id="meter" hidden><b></b><u></u></div>
+    <button id="flip" hidden>카메라 전환</button><div id="see" hidden></div>
+    <div id="clear" class="big" hidden>통과!</div>
+  </div>
+  <div class="panel">
+    <h2 id="title"></h2><p id="sub"></p>
+    <div id="bar" role="progressbar" aria-label="통과까지"><b></b></div>
+    <p id="msg" role="status" hidden></p>
+    <button class="go" id="go"></button>
+  </div>
+</main>
+
+<main class="screen" id="win" hidden>
+  <div class="stage"><svg class="scene" id="sceneWin" preserveAspectRatio="xMidYMax slice" viewBox="0 0 400 420" aria-hidden="true"></svg></div>
+  <div class="panel"><p>성벽이 모두 무너졌어요. 암호는</p><h2 id="word" style="font-size:clamp(38px,12vw,64px);color:var(--sand);overflow-wrap:anywhere"></h2>
+  <button id="again">처음부터 다시</button></div>
+</main>
+
+<style>
+#edit{height:auto;min-height:100%;background:var(--paper);padding:20px 16px 40px;display:block}
+#edit h2{font-size:32px}
+#edit h3{margin:26px 0 8px;font-size:19px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#list li{background:#fff;border:2px solid var(--sand);border-radius:14px;padding:12px;display:grid;gap:10px}
+.line{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.line b{flex:1}
+#edit input,#edit select{min-height:44px;border:2px solid var(--brick);border-radius:10px;background:#fff;padding:6px 10px;font-size:16px;max-width:100%}
+#edit input[type=range]{padding:0;flex:1;border:0;accent-color:var(--red)}
+#edit input[type=number]{width:76px}
+#edit button:not(.go){background:var(--sand)}
+#edit label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+<main class="screen" id="edit" hidden>
+  <h2>진행자 설정</h2>
+  <p>바꾸면 이 휴대폰에 바로 저장돼요.</p>
+  <ol id="list"></ol>
+  <div class="line" style="margin-top:12px"><button data-add="sound">소리 추가</button><button data-add="object">사물 추가</button><button data-add="face">표정 추가</button></div>
+  <h3><label for="secret">다 통과하면 보여줄 암호</label></h3><input id="secret" maxlength="40" style="width:100%">
+  <h3>알아 두세요</h3>
+  <p>소리 크기는 휴대폰마다 다르게 재지는 추정값이에요. 수련회장에서 직접 질러 보고 기준을 맞춰 주세요.</p>
+  <p>인식이 안 돼 막힌 조는 미션 제목을 3초 동안 꾹 누르면 통과시킬 수 있어요.</p>
+  <div id="linkBox"><h3>학생용 링크</h3><p>이 설정이 담긴 링크예요. 이 링크로 열면 진행자 설정 버튼이 보이지 않아요.</p><button id="copy">학생용 링크 복사</button> <span id="copied" role="status"></span><input id="linkOut" readonly aria-label="학생용 링크" hidden style="width:100%;margin-top:8px"></div>
+  <div style="display:grid;gap:10px;margin-top:26px"><button class="go" id="editDone">완료</button><button id="reset">처음 설정으로 되돌리기</button></div>
+</main>
+
+<script>
+{
+/* ===== 기본 미션: 여기만 고쳐도 게임이 바뀝니다 =====
+   sound : lv = 넘어야 할 소리(dB 추정), s = 유지 시간(초)
+   object: k = 사물, n = 개수(사람 수)
+   face  : k = 표정, n = 함께 해야 하는 사람 수, s = 유지 시간(초) */
+const DEFAULT={secret:'여호수아 6장 20절',m:[
+  {t:'sound',lv:85,s:2},
+  {t:'object',k:'cup',n:1},
+  {t:'face',k:'surprise',n:1,s:1.5},
+  {t:'object',k:'person',n:3},
+  {t:'face',k:'smile',n:1,s:2}]};
+const OBJ={book:'책',cup:'컵',bottle:'물병',person:'사람',chair:'의자','cell phone':'휴대폰',backpack:'배낭',umbrella:'우산',clock:'시계',scissors:'가위',spoon:'숟가락',fork:'포크',bowl:'그릇','teddy bear':'곰 인형',banana:'바나나',apple:'사과',orange:'귤이나 오렌지','sports ball':'공',laptop:'노트북',keyboard:'키보드',mouse:'컴퓨터 마우스',remote:'리모컨',tv:'텔레비전',toothbrush:'칫솔','potted plant':'화분',car:'자동차',bicycle:'자전거',dog:'강아지',cat:'고양이',bench:'긴 의자',tie:'넥타이',suitcase:'여행 가방',handbag:'손가방',couch:'소파',bed:'침대','dining table':'탁자',bird:'새'};
+const FACE={smile:'활짝 웃어라',surprise:'입을 크게 벌리고 깜짝 놀라라',tilt:'고개를 갸우뚱 기울여라',angry:'화난 얼굴을 지어라',sad:'슬픈 얼굴을 지어라'};
+const FNAME={smile:'활짝 웃기',surprise:'깜짝 놀라기',tilt:'갸우뚱하기',angry:'화난 얼굴 (어려움)',sad:'슬픈 얼굴 (어려움)'};
+
+const $=i=>document.getElementById(i),clone=o=>JSON.parse(JSON.stringify(o)),wait=ms=>new Promise(r=>setTimeout(r,ms));
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+const num=(v,a,b,d)=>{v=Number(v);return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
+const clean=c=>{ if(!c||!Array.isArray(c.m))return null;
+  const m=c.m.slice(0,20).map(x=>x&&x.t==='sound'?{t:'sound',lv:num(x.lv,55,98,85),s:num(x.s,.5,15,2)}:x&&x.t==='object'&&Object.hasOwn(OBJ,x.k)?{t:'object',k:x.k,n:Math.round(num(x.n,1,8,1))}:x&&x.t==='face'&&Object.hasOwn(FACE,x.k)?{t:'face',k:x.k,n:Math.round(num(x.n,1,4,1)),s:num(x.s,.5,10,1.5)}:null).filter(Boolean);
+  return m.length?{secret:String(c.secret??'').slice(0,40),m}:null};
+const enc=c=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(c)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+const dec=s=>{try{return clean(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)))))}catch{return null}};
+const framed=self!==top, fromLink=location.hash.startsWith('#m-')?dec(location.hash.slice(3)):null;
+let cfg=fromLink||clean(store('jericho-cfg-v1'))||clone(DEFAULT), idx=0;
+
+/* ----- 그림 ----- */
+function scene(svg,seed){
+  let r=seed; const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+  const cols=['#e3a75a','#d99a4e','#eab66c','#cf8c42']; let bricks='',n=0;
+  for(let y=0;y<9;y++)for(let x=-1;x<11;x++){
+    const X=x*38+(y%2?19:0),Y=176+y*18; if(y===0&&(x+9)%2)continue;
+    if(X+36<0||X>400||(y>4&&X>158&&X<222))continue;
+    bricks+=`<g class="b" data-o="${(y+rnd()*3.4).toFixed(2)}" style="--r:${(rnd()*160-80)|0}deg"><rect x="${X-1}" y="${Y-.5}" width="39" height="19" fill="#a8642b"/><rect x="${X}" y="${Y}" width="36.5" height="17" rx="3" fill="${cols[rnd()*4|0]}"/><path d="M${X+3} ${Y+15.5}h31" stroke="#a8642b" stroke-width="2.4" opacity=".55"/></g>`;n++}
+  const man=(x,c,d)=>`<g transform="translate(${x} 352)"><g class="man" style="animation-delay:${d}s"><path d="M-15 50q-2-34 15-34t15 34z" fill="${c}"/><path d="M4 17q13 6 11 33h-9z" fill="#33180f" opacity=".22"/><circle cy="6" r="12.5" fill="#f1c39b"/><path d="M-12.5 4a12.5 12.5 0 0 1 25 0q-12-5-25 0z" fill="#fff6e2"/><path d="M-12.6 3q12-5 25.2 0" stroke="${c}" stroke-width="3" fill="none"/><circle cx="-4" cy="7" r="1.6" fill="#33180f"/><circle cx="4" cy="7" r="1.6" fill="#33180f"/><path d="M4 12q14-1 19-16l7 3q-5 20-25 17z" fill="#fff6e2" stroke="#a8642b" stroke-width="1.5"/></g></g>`;
+  svg.innerHTML=`<circle cx="200" cy="158" r="44" fill="#fff0b8"/><path d="M0 250Q70 190 150 232T300 214T400 240V420H0z" fill="#4fae9f"/><path d="M0 262Q100 226 210 254T400 250V420H0z" fill="#e9c98c"/>
+   <g class="tow" fill="#8c5427"><path d="M60 176v-44l22-20 22 20v44zM296 176v-44l22-20 22 20v44z" fill="#c98442"/><path d="M92 121l12 11v44H92zM328 121l12 11v44h-12z" fill="#9d5c2a"/><rect x="74" y="140" width="13" height="20" rx="6"/><rect x="310" y="140" width="13" height="20" rx="6"/></g>
+   <g class="wall">${bricks}</g><g class="tow"><path d="M160 340v-44q0-24 30-24t30 24v44z" fill="#6b3a1d"/><path d="M190 274v66M168 300h44" stroke="#33180f" stroke-width="3"/></g>
+   <path d="M0 336Q120 322 230 338T400 332V420H0z" fill="#efc27a"/><path d="M0 392Q160 372 400 396V420H0z" fill="#d99a4e"/>${man(52,'#d92b3a',0)}${man(124,'#12869c',.4)}${man(196,'#7a3f8f',.15)}${man(268,'#d92b3a',.6)}${man(340,'#1f6d4c',.3)}`;
+  const bs=[...svg.querySelectorAll('.b')].sort((a,b)=>a.dataset.o-b.dataset.o),tow=svg.querySelectorAll('.tow');
+  return{wall:svg.querySelector('.wall'),set(f){tow.forEach((t,i)=>t.style.transform=`translateY(${i?(f>=1?200:0):Math.min(1,f*2.5)*270}px)`);bs.forEach((b,i)=>b.classList.toggle('gone',i<f*n))}}}
+const sHome=scene($('sceneHome'),77),sPlay=scene($('scenePlay'),77),sWin=scene($('sceneWin'),77);
+function drawFace(k){
+  const eye=(x,r=9)=>`<circle cx="${x}" cy="88" r="${r}" fill="#33180f"/><circle cx="${x+3}" cy="85" r="${r/3}" fill="#fff"/>`;
+  const P={smile:`<path d="M56 90q12-16 24 0M120 90q12-16 24 0" class="l"/><path d="M52 112h96q-6 50-48 50t-48-50z" fill="#8d1420"/><path d="M60 114h80v12H60z" fill="#fff"/>`,
+   surprise:`${eye(68,13)}${eye(132,13)}<path d="M52 60q16-14 30-3M118 57q14-11 30 3" class="l"/><ellipse cx="100" cy="140" rx="20" ry="28" fill="#8d1420"/>`,
+   tilt:`${eye(68)}${eye(132)}<path d="M76 132q24 18 48 0" class="l"/>`,
+   angry:`${eye(68)}${eye(132)}<path d="M48 62l36 16M152 62l-36 16" class="l"/><path d="M72 146q28-24 56 0" class="l"/>`,
+   sad:`${eye(68)}${eye(132)}<path d="M50 74l30-14M150 74l-30-14" class="l"/><path d="M74 148q26-20 52 0" class="l"/><path d="M140 104q14 20 0 26-14-6 0-26z" fill="#12869c"/>`};
+  $('face').innerHTML=`<style>.l{fill:none;stroke:#33180f;stroke-width:8;stroke-linecap:round}</style><g ${k==='tilt'?'transform="rotate(24 100 100)"':''}><circle cx="100" cy="100" r="88" fill="#f5c84b"/><path d="M100 188a88 88 0 0 0 62-150q22 100-62 150z" fill="#d99a4e" opacity=".5"/>${P[k]}</g>`}
+
+/* ----- 화면 ----- */
+const show=id=>{for(const s of['home','play','win','edit'])$(s).hidden=s!==id;scrollTo(0,0)};
+const jong=w=>{const c=w.charCodeAt(w.length-1)-44032;return c>=0&&c%28?'을':'를'};
+const text=m=>m.t==='sound'?['함성으로 성벽을 무너뜨려라',`${m.lv}dB 넘는 소리를 ${m.s}초 동안 내세요.`]
+  :m.t==='object'?(m.k==='person'?(m.n>1?[`${m.n}명을 한 화면에 담아라`,'얼굴과 몸이 보이게 조금 떨어져서 비추세요.']:['사람을 찾아 비춰라','얼굴과 몸이 보이게 비추세요.']):[`${OBJ[m.k]}${m.n>1?' '+m.n+'개':''}${m.n>1?'를':jong(OBJ[m.k])} 찾아 비춰라`,'화면에 크게, 전체 모양이 보이게 비추세요.'])
+  :[(m.n>1?`${m.n}명이 함께 `:'')+FACE[m.k],`얼굴을 화면에 맞추고 ${m.s}초 동안 유지하세요.`];
+function home(){stop();sHome.set(0);$('homeLine').textContent=`미션 ${cfg.m.length}개를 통과하라`;$('openEdit').hidden=!!fromLink;show('home')}
+const keep=v=>{try{v==null?sessionStorage.removeItem('jericho-i'):sessionStorage.setItem('jericho-i',v)}catch{}};
+function mission(i){
+  stop();idx=i;keep(i);
+  if(i>=cfg.m.length){keep(null);sWin.set(0);$('word').textContent=cfg.secret||'할렐루야!';show('win');setTimeout(()=>sWin.set(1),250);horn([392,523,659,784]);return}
+  const m=cfg.m[i],[a,b]=text(m);
+  $('title').textContent=a;$('sub').textContent=b;$('count').textContent=`${i+1}/${cfg.m.length}`;
+  $('dots').innerHTML=cfg.m.map((_,j)=>`<i class="${j<i?'done':j===i?'now':''}"></i>`).join('');
+  sPlay.set(0);if(m.t==='face')drawFace(m.k);idle(m);show('play')}
+function idle(m){
+  for(const e of['cam','over','db','meter','flip','see','clear','msg'])$(e).hidden=true;
+  $('face').toggleAttribute('hidden',m.t!=='face');$('face').classList.remove('mini');
+  $('go').hidden=false;$('go').disabled=false;$('go').textContent=m.t==='sound'?'마이크 켜기':'카메라 켜기';bar(0)}
+const bar=f=>{$('bar').firstChild.style.width=Math.min(100,f*100)+'%'};
+const note=t=>{$('msg').textContent=t;$('msg').hidden=!t};
+
+/* ----- 장치 ----- */
+let run=0,stream=null,ac=null,facing={object:'environment',face:'user'};
+function stop(){run++;stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null;sPlay.wall.classList.remove('shake')}
+function audio(){ac??=new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{});return ac}
+function horn(notes){try{const a=audio();notes.forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*.13;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.03);g.gain.exponentialRampToValueAtTime(.0001,t+.35);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.4)})}catch{}}
+function why(e,what){
+  if(!navigator.mediaDevices?.getUserMedia)return `이 브라우저에서는 ${what}를 쓸 수 없어요. https 주소를 크롬이나 사파리에서 열어 주세요.`;
+  if(e?.name==='NotFoundError')return `이 기기에서 ${what}를 찾지 못했어요.`;
+  if(e?.name==='NotReadableError')return `다른 앱이 ${what}를 쓰고 있어요. 그 앱을 닫고 다시 눌러 주세요.`;
+  if(e?.name==='NotAllowedError')return framed?`${what} 허용이 필요해요. 방금 허용했다면 한 번 더 누르세요. 앱 안에서 안 되면 크롬이나 사파리에서 열어 주세요.`:`${what}가 막혀 있어요. 브라우저의 사이트 설정에서 ${what}를 허용한 뒤 다시 눌러 주세요.`;
+  return `${what}를 켜지 못했어요. 다시 눌러 주세요.`}
+
+async function begin(){
+  const m=cfg.m[idx];stop();const my=run;note('');$('go').disabled=true;$('go').textContent='켜는 중…';
+  try{audio();if(m.t==='sound')await sound(m,my);else await camera(m,my)}
+  catch(e){console.warn(e);if(my!==run)return;stop();idle(m);note(e?.ai?'인식 프로그램을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.':why(e,m.t==='sound'?'마이크':'카메라'))}}
+async function passed(my){
+  if(my!==run)return;stop();bar(1);navigator.vibrate?.([80,60,160]);$('go').hidden=true;$('clear').hidden=false;horn([523,659,784]);
+  const mine=run;await wait(1500);if(mine===run)mission(idx+1)}
+
+async function sound(m,my){
+  const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  if(my!==run)return s.getTracks().forEach(t=>t.stop());
+  stream=s;const a=audio(),an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);
+  const buf=new Float32Array(an.fftSize);$('go').hidden=true;for(const e of['db','meter'])$(e).hidden=false;
+  const pct=d=>Math.max(0,Math.min(100,(d-40)/60*100));$('meter').lastChild.style.bottom=pct(m.lv)+'%';
+  let held=0,last=performance.now(),smooth=40;
+  await new Promise(done=>{const tick=now=>{
+    if(my!==run)return done();
+    an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;
+    /* 마이크 원신호(dBFS)에 100을 더해 실제 dB와 비슷한 숫자로 보여 준다 */
+    const d=Math.max(30,Math.min(100,20*Math.log10(Math.sqrt(q/buf.length)+1e-6)+100));
+    smooth+=(d-smooth)*(d>smooth?.5:.12);const dt=Math.min(.1,(now-last)/1000);last=now;const hit=smooth>=m.lv;
+    held=Math.max(0,held+(hit?dt:-dt*.5));
+    $('db').innerHTML=Math.round(smooth)+'<small>dB</small>';$('meter').firstChild.style.height=pct(smooth)+'%';$('meter').classList.toggle('hit',hit);
+    sPlay.wall.classList.toggle('shake',smooth>m.lv-12);sPlay.set(held/m.s);bar(held/m.s);
+    if(held>=m.s){done();passed(my)}else requestAnimationFrame(tick)};requestAnimationFrame(tick)})}
+
+/* ----- 인식 AI (휴대폰 안에서만 실행) ----- */
+let human=null,libs=null;
+const addScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error(src))};document.head.append(s)});
+function lib(){return libs??=(async()=>{
+  if(!window.INLINE_AI)await Promise.all([window.Human?0:addScript('human.js'),window.MODELS?0:addScript('models.js')]);
+  else if(document.readyState==='loading')await new Promise(r=>addEventListener('DOMContentLoaded',r,{once:true}));
+  const real=window.fetch.bind(window);
+  window.fetch=(u,o)=>{const n=String(u?.url??u).split('/models/')[1],d=n&&window.MODELS[n];if(!d)return real(u,o);
+    const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0));return Promise.resolve(new Response(b,{headers:{'Content-Type':n.endsWith('json')?'application/json':'application/octet-stream'}}))};
+  human=new Human.Human({backend:'webgl',modelBasePath:location.origin&&location.origin!=='null'?location.origin+'/models/':'https://local.invalid/models/',cacheModels:false,cacheSensitivity:0,warmup:'none',debug:false,
+    filter:{enabled:false},gesture:{enabled:false},body:{enabled:false},hand:{enabled:false},segmentation:{enabled:false},
+    object:{enabled:false,modelPath:'centernet.json',minConfidence:.25,maxDetected:20,skipFrames:0,skipTime:0},
+    face:{enabled:false,detector:{modelPath:'blazeface.json',rotation:false,maxDetected:4,minConfidence:.3,skipFrames:0,skipTime:0},mesh:{enabled:true},iris:{enabled:false},description:{enabled:false},antispoof:{enabled:false},liveness:{enabled:false},emotion:{enabled:true,minConfidence:.05,skipFrames:0,skipTime:0}}})
+ })().catch(e=>{libs=null;e.ai=1;throw e})}
+/* 표정 점수 0~1. 0.7 이상이면 성공 */
+function faceScore(f,k){
+  const p=f.mesh;if(!p||p.length<468)return 0;
+  const d=(a,b)=>Math.hypot(p[a][0]-p[b][0],p[a][1]-p[b][1]),lin=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+  const emo=n=>f.emotion?.find(e=>e.emotion===n)?.score??0,open=d(13,14)/d(10,152),eyes=d(33,263);
+  if(k==='surprise')return lin(open,.03,.15);
+  if(k==='tilt'){const r=Math.abs(Math.atan2(p[263][1]-p[33][1],p[263][0]-p[33][0])*57.3);return lin(Math.min(r,180-r),3,24)}
+  if(k==='smile')return Math.max(lin(d(61,291)/eyes,.52,.74),lin(emo('happy'),.1,.8))*(open>.17?.5:1);
+  return lin(emo(k),.05,.5)}
+
+async function camera(m,my){
+  const v=$('cam'),o=$('over'),side=facing[m.t];
+  const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:side,width:{ideal:640},height:{ideal:480}}});
+  if(my!==run)return s.getTracks().forEach(t=>t.stop());
+  stream=s;v.srcObject=s;await v.play().catch(()=>{});
+  const mir=(s.getVideoTracks()[0].getSettings().facingMode??side)==='user';
+  v.classList.toggle('mir',mir);for(const e of['cam','over','flip','see'])$(e).hidden=false;
+  $('face').classList.add('mini');$('go').hidden=true;$('see').textContent='인식 AI를 준비하고 있어요. 처음 한 번은 조금 걸려요.';
+  await wait(60);await lib();
+  let held=0,last=0,need=m.t==='object'?1:m.s;
+  while(my===run){
+    if(v.readyState<2){await wait(100);continue}
+    let r;try{r=await human.detect(v,{object:{enabled:m.t==='object'},face:{enabled:m.t==='face'}})}catch(e){e.ai=1;throw e}
+    if(my!==run)return;if(r.error){const e=new Error(r.error);e.ai=1;throw e}
+    const now=performance.now(),dt=last?Math.min(.5,(now-last)/1000):0;last=now;let ok,boxes;
+    if(m.t==='object'){
+      const seen=r.object.filter(x=>x.score>=(x.label==='person'?.3:.35)&&Object.hasOwn(OBJ,x.label));
+      const hit=seen.filter(x=>x.label===m.k);ok=hit.length>=m.n;
+      boxes=seen.map(x=>({b:x.box,t:OBJ[x.label],on:x.label===m.k}));
+      $('see').textContent=ok?'찾았다! 그대로 있어요.':hit.length?`${hit.length}/${m.n} 보여요.`:seen.length?'지금 보이는 것: '+[...new Set(seen.map(x=>OBJ[x.label]))].join(', '):'아직 아무것도 못 찾았어요. 가까이 비춰 보세요.'
+    }else{
+      const sc=r.face.map(f=>({b:f.box,q:faceScore(f,m.k)})),good=sc.filter(x=>x.q>=.7).length;ok=good>=m.n;
+      boxes=sc.map(x=>({b:x.b,t:Math.round(x.q*100)+'점',on:x.q>=.7}));
+      $('see').textContent=!sc.length?'얼굴이 안 보여요. 밝은 곳에서 정면을 봐 주세요.':ok?'좋아요! 그대로 유지!':m.n>1?`${good}/${m.n}명 성공. 70점을 넘겨요.`:'70점을 넘겨요. 더 크게!'}
+    held=Math.max(0,held+(ok?dt:-dt*.6));bar(held/need);paint(o,v,boxes,mir);
+    if(held>=need){passed(my);return}
+    await wait(15)}}
+function paint(o,v,boxes,mir){
+  const w=o.clientWidth,h=o.clientHeight,k=Math.min(2,devicePixelRatio||1),c=o.getContext('2d');
+  if(o.width!==w*k||o.height!==h*k){o.width=w*k;o.height=h*k}
+  c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,w,h);
+  const z=Math.max(w/v.videoWidth,h/v.videoHeight),ox=(w-v.videoWidth*z)/2,oy=(h-v.videoHeight*z)/2;c.font='bold 17px sans-serif';
+  for(const{b,t,on}of boxes){let x=b[0]*z+ox;const y=b[1]*z+oy,W=b[2]*z,H=b[3]*z;if(mir)x=w-x-W;
+    c.strokeStyle=c.fillStyle=on?'#d92b3a':'#fff6e2';c.lineWidth=on?5:2;c.strokeRect(x,y,W,H);
+    const X=Math.max(2,x),Y=Math.max(26,y);c.fillRect(X,Y-26,c.measureText(t).width+14,26);c.fillStyle=on?'#fff':'#33180f';c.fillText(t,X+7,Y-7)}}
+
+/* ----- 진행자 설정 ----- */
+const save=()=>store('jericho-cfg-v1',cfg);
+const opts=(o,k)=>Object.entries(o).map(([a,b])=>`<option value="${a}"${a===k?' selected':''}>${b}</option>`).join('');
+function edit(){
+  $('list').innerHTML=cfg.m.map((m,i)=>`<li data-i="${i}"><div class="line"><b>${i+1}. ${{sound:'소리',object:'사물',face:'표정'}[m.t]}</b><button data-a="try">해 보기</button><button data-a="up" ${i?'':'disabled'}>위로</button><button data-a="del" ${cfg.m.length>1?'':'disabled'}>삭제</button></div>`+
+   (m.t==='sound'?`<label for="lv${i}">기준 <output>${m.lv}dB</output><input id="lv${i}" type="range" min="60" max="98" data-f="lv" value="${m.lv}"></label>`:`<select id="k${i}" data-f="k" aria-label="${m.t==='object'?'사물':'표정'}">${opts(m.t==='object'?OBJ:FNAME,m.k)}</select>`)+
+   `<div class="line">${m.t!=='sound'?`<label for="n${i}">${m.t==='object'?'몇 개(명)':'몇 명이 함께'} <input id="n${i}" type="number" min="1" max="${m.t==='object'?8:4}" data-f="n" value="${m.n}"></label>`:''}${m.t!=='object'?`<label for="s${i}">유지 시간(초) <input id="s${i}" type="number" min="0.5" max="${m.t==='sound'?15:10}" step="0.5" data-f="s" value="${m.s}"></label>`:''}</div></li>`).join('');
+  $('secret').value=cfg.secret;$('linkBox').hidden=framed;$('copied').textContent='';show('edit')}
+$('list').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const i=+e.target.closest('li').dataset.i;
+  if(f==='lv')e.target.previousElementSibling.textContent=e.target.value+'dB';
+  if(e.target.value==='')return;cfg.m[i][f]=f==='k'?e.target.value:+e.target.value;cfg=clean(cfg);save()});
+$('list').addEventListener('change',e=>{const f=e.target.dataset.f;if(f&&f!=='k')e.target.value=cfg.m[+e.target.closest('li').dataset.i][f]});
+$('list').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('li').dataset.i;
+  if(a==='try')return mission(i);
+  if(a==='up')cfg.m.splice(i-1,0,cfg.m.splice(i,1)[0]);if(a==='del')cfg.m.splice(i,1);save();const y=scrollY;edit();scrollTo(0,y)});
+for(const b of document.querySelectorAll('[data-add]'))b.onclick=()=>{const t=b.dataset.add;if(cfg.m.length>=20)return;
+  cfg.m.push(t==='sound'?{t,lv:85,s:2}:t==='object'?{t,k:'cup',n:1}:{t,k:'smile',n:1,s:1.5});save();const y=scrollY;edit();scrollTo(0,y)};
+$('secret').oninput=e=>{cfg.secret=e.target.value;save()};
+$('reset').onclick=()=>{cfg=clone(DEFAULT);save();edit()};
+$('copy').onclick=async()=>{const u=location.href.split('#')[0]+'#m-'+enc(cfg);$('linkOut').value=u;$('linkOut').hidden=false;try{await navigator.clipboard.writeText(u);$('copied').textContent='복사했어요.'}catch{$('linkOut').select();$('copied').textContent='아래 주소를 직접 복사해 주세요.'}};
+$('editDone').onclick=home;$('openEdit').onclick=edit;
+
+/* ----- 버튼 ----- */
+$('start').onclick=()=>{audio();mission(0)};$('go').onclick=begin;$('quit').onclick=()=>{keep(null);home()};$('again').onclick=home;
+$('flip').onclick=()=>{const t=cfg.m[idx].t;facing[t]=facing[t]==='user'?'environment':'user';begin()};
+let hold;const off=()=>clearTimeout(hold);
+$('title').onpointerdown=()=>{off();hold=setTimeout(()=>{if($('clear').hidden)passed(run)},3000)};
+for(const e of['pointerup','pointercancel','pointerleave'])$('title').addEventListener(e,off);
+$('title').style.cssText='user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation';$('title').oncontextmenu=e=>e.preventDefault();
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stop();idle(cfg.m[idx]);note('화면을 벗어나서 멈췄어요. 다시 켜 주세요.')}});
+home();
+let was=null;try{was=sessionStorage.getItem('jericho-i')}catch{}
+if(was!==null&&+was<cfg.m.length&&+was>=0)mission(+was);
+}
+</script>
+</body>
+</html>
